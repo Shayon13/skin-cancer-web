@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skin Lesion Classifier</title>
+  <meta name="description" content="Educational demo: upload a skin lesion image and compare six models, three CNNs (Baseline, ResNet50, EfficientNetB0) and three classical machine-learning models (Logistic Regression, SVM, Random Forest), on whether it looks benign or malignant. Not a medical device.">
+  <meta name="theme-color" content="#f4f7fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d141b" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2'/%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3C/svg%3E">
+
+  <!-- Fonts: if they cannot load (offline), the page falls back to system fonts. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap">
+
+  <!-- Runs before first paint: restores the saved theme and flags that JS is available. -->
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add("js");
+      try {
+        var t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") d.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#analyze">Skip to the analyzer</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>
+          <circle cx="12" cy="12" r="3.2"/>
+        </svg>
+        <span>Skin Lesion Classifier</span>
+      </a>
+
+      <nav id="nav" class="nav" aria-label="Primary">
+        <a href="#analyze">Analyze</a>
+        <a href="#how">How it works</a>
+        <a href="#models">Models</a>
+        <a href="#about">About</a>
+      </nav>
+
+      <div class="header-tools">
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch to dark theme">
+          <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+        </button>
+        <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Open menu">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow rise" style="--i:0">Educational demo &middot; Six models, one image</p>
+        <h1 class="rise" style="--i:1">Compare six models on a skin lesion image</h1>
+        <p class="lead rise" style="--i:2">
+          Upload a close-up photo of a skin lesion. Three <strong>deep-learning</strong> CNNs and three
+          <strong>classical machine-learning</strong> models each estimate whether it looks
+          <strong>benign</strong> or <strong>malignant</strong>, so you can see where they agree.
+          This is a learning project, not a medical device.
+        </p>
+      </div>
+    </section>
+
+    <section class="wrap analyzer" id="analyze" aria-labelledby="analyze-title"
+             data-max-mb="{{ max_mb }}" data-threshold="{{ threshold|default(0.5) }}">
+      <h2 id="analyze-title" class="sr-only">Analyze an image</h2>
+      <p class="sr-only" id="srStatus" role="status"></p>
+
+      <div class="analyzer-grid">
+        <!-- Upload -->
+        <div class="card panel" id="uploadCard">
+          <h3 class="card-title">
+            <span class="badge" id="badge1" aria-hidden="true">
+              <span class="badge-num">1</span>
+              <svg class="badge-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            </span>
+            Choose an image
+          </h3>
+
+          <form id="form" novalidate>
+            <label id="dropzone" class="viewfinder" for="file">
+              <input id="file" name="image" type="file" class="sr-only" accept="image/jpeg,image/png,image/webp">
+
+              <span class="vf-frame" aria-hidden="true">
+                <span class="vf-corner tl"></span><span class="vf-corner tr"></span>
+                <span class="vf-corner bl"></span><span class="vf-corner br"></span>
+              </span>
+
+              <span class="vf-empty">
+                <span class="vf-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                  </svg>
+                </span>
+                <span class="dz-title">Drag &amp; drop an image here</span>
+                <span class="dz-sub">or <span class="link-like">browse your files</span></span>
+                <span class="dz-hint">JPG, PNG or WEBP &middot; up to {{ max_mb }} MB</span>
+                <span class="dz-paste">You can also paste an image.</span>
+              </span>
+
+              <img id="previewImg" class="vf-img" alt="Preview of the selected image" hidden>
+              <span class="vf-scan" aria-hidden="true"></span>
+              <span class="vf-replace" aria-hidden="true">Replace image</span>
+              <span class="vf-drop" aria-hidden="true">Drop to upload</span>
+            </label>
+
+            <p class="file-row" id="fileRow">
+              <span class="file-name" id="fileName">No image selected</span>
+              <span class="file-info" id="fileInfo"></span>
+            </p>
+
+            <p class="model-choice-label" id="model-choice-label">Choose models to run</p>
+            <div class="model-choices" role="group" aria-labelledby="model-choice-label">
+              <button type="button" class="btn btn-secondary model-choice is-selected" data-family="all" aria-pressed="true">All models</button>
+              <button type="button" class="btn btn-secondary model-choice" data-family="ml" aria-pressed="false">Classical ML</button>
+              <button type="button" class="btn btn-secondary model-choice" data-family="dl" aria-pressed="false">Deep learning</button>
+            </div>
+
+            <div class="actions">
+              <button type="submit" id="analyzeBtn" class="btn btn-primary" disabled>Analyze image</button>
+              <button type="button" id="cameraBtn" class="btn btn-secondary btn-camera">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                Take photo
+              </button>
+              <button type="button" id="clearBtn" class="btn btn-secondary" hidden>Clear</button>
+            </div>
+            <input id="camera" type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true">
+          </form>
+        </div>
+
+        <!-- Result -->
+        <div class="card panel" id="resultCard" data-state="idle">
+          <h3 class="card-title">
+            <span class="badge" id="badge2" aria-hidden="true">
+              <span class="badge-num">2</span>
+              <svg class="badge-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            </span>
+            Model predictions
+          </h3>
+
+          <div id="result" class="result">
+            <div id="placeholder" class="state placeholder">
+              <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>
+              </svg>
+              <p>Your result will appear here after you analyze an image.</p>
+            </div>
+
+            <div id="loading" class="state loading" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <p id="loadingMessage">Running selected models&hellip;</p>
+            </div>
+
+            <div id="error" class="error" role="alert" hidden></div>
+
+            <div id="output" hidden>
+              <div class="verdict-row">
+                <p class="verdict">
+                  <span class="verdict-icon" aria-hidden="true">
+                    <svg class="v-ok" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                    <svg class="v-warn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5v8m0 5h.01"/></svg>
+                  </span>
+                  <span id="verdictText"></span>
+                </p>
+                <p class="muted confidence" id="confidence"></p>
+              </div>
+
+              <div class="mgroups" id="groups">
+                {% for fam in families %}
+                <section class="mgroup" data-family="{{ fam.id }}" aria-labelledby="gt-{{ fam.id }}" hidden>
+                  <header class="mgroup-head">
+                    <div class="mgroup-titles">
+                      <h4 class="mgroup-title" id="gt-{{ fam.id }}">{{ fam.title }}</h4>
+                      <p class="mgroup-sub">{{ fam.subtitle }}</p>
+                    </div>
+                    <span class="gchip" data-role="summary"></span>
+                  </header>
+                  <ul class="model-list" data-role="list" aria-labelledby="gt-{{ fam.id }}"></ul>
+                  {% if fam.id == 'ml' %}
+                  <figure class="lesion" data-role="lesion" hidden>
+                    <img data-role="lesion-img" alt="The photo with the lesion outline the classical models measured, drawn in green" width="112" height="112">
+                    <figcaption>
+                      <strong>Lesion outline used for the shape and colour features.</strong>
+                      <span data-role="lesion-text"></span>
+                    </figcaption>
+                  </figure>
+                  {% endif %}
+                  <p class="mgroup-meta" data-role="meta" hidden></p>
+                </section>
+                {% endfor %}
+              </div>
+
+              <p class="small muted result-note">
+                Scores are raw model outputs, not clinical probabilities. The tick on each bar is the
+                decision threshold. A benign result does not rule out skin cancer.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="disclaimer" role="note">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+        <p>
+          <strong>Not medical advice.</strong>
+          This tool cannot diagnose skin cancer and can be wrong in both directions.
+          If you are worried about a mole or skin change, or notice one that is growing,
+          changing, itching or bleeding, please see a doctor or dermatologist.
+        </p>
+      </div>
+    </section>
+
+    <section class="wrap section" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li class="card step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <h3>Upload</h3>
+          <p>You choose an image. It is sent to the server only for this prediction.</p>
+        </li>
+        <li class="card step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <h3>Prepare</h3>
+          <p>The image is converted to RGB and resized to 224&times;224 pixels. Each model family then gets its own input, exactly as it was trained (see below).</p>
+        </li>
+        <li class="card step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <h3>Predict</h3>
+          <p>The selected models score the same image. You see every verdict, how each family votes, and whether they agree.</p>
+        </li>
+      </ol>
+
+      <div class="card pipelines">
+        <h3>Two ways to read the same image</h3>
+        <div class="lane lane-dl">
+          <p class="lane-label">Deep learning</p>
+          <ol class="lane-steps">
+            <li>224&times;224 pixels<small>scaled for each network</small></li>
+            <li>CNN<small>Baseline &middot; ResNet50 &middot; EfficientNetB0</small></li>
+            <li>Malignant score<small>one per network</small></li>
+          </ol>
+        </div>
+        <div class="lane lane-ml">
+          <p class="lane-label">Classical ML</p>
+          <ol class="lane-steps">
+            <li>224&times;224 pixels<small>lesion outlined automatically</small></li>
+            <li>{{ n_features }} features<small>colour, shape, texture, edges</small></li>
+            <li>Scaler + classifier<small>Logistic Regression &middot; SVM &middot; Random Forest</small></li>
+            <li>Malignant score<small>one per model</small></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="models" aria-labelledby="models-title">
+      <h2 id="models-title">The six models</h2>
+      <p class="muted section-lead">Same data, same test images, same 224&times;224 input. The CNNs learn their own filters from raw pixels; the classical models are given {{ n_features }} measurements that were designed by hand.</p>
+
+      {% for fam in families %}
+      <h3 class="family-title" data-family="{{ fam.id }}"><span class="family-dot" aria-hidden="true"></span>{{ fam.title }} <span class="muted">&middot; {{ fam.subtitle }}</span></h3>
+      <div class="model-cards">
+        {% for m in fam.models %}
+        <article class="card mcard" data-family="{{ fam.id }}">
+          <p class="mcard-tag">{{ m.tag }}</p>
+          <h4>{{ m.name }}</h4>
+          <p class="muted">{{ m.summary }}</p>
+          <dl class="mcard-stats">
+            <div><dt>Accuracy</dt><dd>{{ '%.1f'|format(m.metrics.accuracy * 100) }}%</dd></div>
+            <div><dt>Sensitivity</dt><dd>{{ '%.1f'|format(m.metrics.recall * 100) }}%</dd></div>
+            <div><dt>AUC</dt><dd>{{ '%.3f'|format(m.metrics.auc) }}</dd></div>
+          </dl>
+        </article>
+        {% endfor %}
+      </div>
+      {% endfor %}
+
+      <h3 class="table-title">What the classical models measure</h3>
+      <p class="muted section-lead">Most features follow the <strong>ABCD rule</strong> dermatologists use to judge a mole: <strong>A</strong>symmetry, <strong>B</strong>order, <strong>C</strong>olour and <strong>D</strong>iameter, plus general colour, texture and edge descriptors. {{ n_features }} numbers per image in total.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Feature groups used by the classical models">
+        <table class="metrics feat">
+          <caption class="sr-only">Feature groups, how many features each contains, and what they capture.</caption>
+          <thead><tr><th scope="col">Group</th><th scope="col">Features</th><th scope="col">What it captures</th></tr></thead>
+          <tbody>
+            {% for name, n, text in feature_groups %}
+            <tr>
+              <th scope="row">{{ name }}</th>
+              <td class="feat-n"><span class="feat-bar" style="--w: {{ (n / 48 * 100)|round(1) }}%" aria-hidden="true"></span><span class="feat-num">{{ n }}</span></td>
+              <td class="feat-text">{{ text }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="table-title">Test-set performance</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Model comparison table">
+        <table class="metrics">
+          <caption class="sr-only">Test-set metrics for each model, grouped by family. The best value in each column across all six models is highlighted.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Model</th>
+              {% for key, label in metric_cols %}<th scope="col">{{ label }}</th>{% endfor %}
+              <th scope="col">Structure</th>
+            </tr>
+          </thead>
+          {% for fam in families %}
+          <tbody data-family="{{ fam.id }}">
+            <tr class="grouprow"><th scope="rowgroup" colspan="{{ metric_cols|length + 2 }}"><span class="family-dot" aria-hidden="true"></span>{{ fam.title }}</th></tr>
+            {% for m in fam.models %}
+            <tr>
+              <th scope="row">{{ m.name }}</th>
+              {% for key, label in metric_cols %}<td{% if best[key] == m.id %} class="best"{% endif %}>{{ '%.3f'|format(m.metrics[key]) }}</td>{% endfor %}
+              <td class="struct">{{ m.structure }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          {% endfor %}
+        </table>
+      </div>
+      <p class="small muted table-note">
+        Measured on the same 2,000-image test split (1,000 benign, 1,000 malignant) at a 0.5 threshold.
+        Precision, recall (sensitivity) and F1 are for the Malignant class. For the CNNs, the same images were
+        used to pick each model&rsquo;s best training epoch, so their figures may be slightly optimistic; the classical
+        models were tuned with cross-validation on the training images only and scored on the test set once.
+      </p>
+    </section>
+
+    <section class="wrap section" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">About the project</h2>
+      <div class="about-grid">
+        <div class="card">
+          <h3>Training setup</h3>
+          <dl class="facts">
+            <dt>Task</dt><dd>Binary classification: Benign or Malignant</dd>
+            <dt>Data</dt><dd>Public melanoma image dataset (Kaggle): 11,879 training and 2,000 test images</dd>
+            <dt>CNN input</dt><dd>224 &times; 224 RGB pixels, trained with rotation, shift, shear, zoom and flip augmentation</dd>
+            <dt>Classical input</dt><dd>{{ n_features }} hand-crafted features from the 224 &times; 224 image, standardised, then Logistic Regression, SVM or Random Forest (hyperparameters tuned by 3-fold cross-validation)</dd>
+            <dt>Output</dt><dd>A malignant score for each model, shown against a 0.5 threshold</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Limitations</h3>
+          <ul class="limits">
+            <li>Trained on one curated dataset; phone photos, other skin tones and different lighting may give worse results.</li>
+            <li>It only sees a single image, not your history, symptoms or how the lesion has changed.</li>
+            <li>The classical models rely on an automatic lesion outline. If the green outline misses the lesion, their shape and colour measurements, and so their scores, can be off.</li>
+            <li>It can miss cancers (false negatives) and flag harmless lesions (false positives).</li>
+            <li>It has not been clinically validated or approved by any regulator.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Educational project &middot; Not a medical device &middot; Do not use for diagnosis or treatment decisions.</p>
+    </div>
+  </footer>
+
+  <template id="rowTpl">
+    <li class="mrow">
+      <div class="mrow-head"><span class="mrow-name"></span><span class="chip"></span></div>
+      <div class="mm"><span class="mm-thr"></span><span class="mm-dot"></span></div>
+      <div class="mrow-foot"><span class="mrow-score"></span><span class="mrow-ms"></span></div>
+    </li>
+  </template>
+
+  <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+flask
+numpy
+pillow
+waitress
+joblib
+scipy
+scikit-image
+opencv-python-headless>=4.9,<5   # 4.x, as in the Colab training environment
+scikit-learn==1.6.1       # must match the version that saved the .joblib files (your Colab notebook printed 1.6.1)
+tensorflow-cpu==2.21.0    # the version your Colab notebook printed. Optional: without it only the 3 classical models run
