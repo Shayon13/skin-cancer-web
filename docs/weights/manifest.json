@@ -1,0 +1,45 @@
+{
+ "baseline": {
+  "parts": [
+   "baseline-90e86bd1-0.bin",
+   "baseline-90e86bd1-1.bin",
+   "baseline-90e86bd1-2.bin",
+   "baseline-90e86bd1-3.bin"
+  ],
+  "bytes": 77061742
+ },
+ "resnet50": {
+  "parts": [
+   "resnet50-ad2932d8-0.bin",
+   "resnet50-ad2932d8-1.bin",
+   "resnet50-ad2932d8-2.bin",
+   "resnet50-ad2932d8-3.bin",
+   "resnet50-ad2932d8-4.bin"
+  ],
+  "bytes": 94256030
+ },
+ "efficientnetb0": {
+  "parts": [
+   "efficientnetb0-53f39336-0.bin"
+  ],
+  "bytes": 16227417
+ },
+ "logreg": {
+  "parts": [
+   "logreg-dedeed3b-0.bin"
+  ],
+  "bytes": 6956
+ },
+ "svm": {
+  "parts": [
+   "svm-0eb2b504-0.bin"
+  ],
+  "bytes": 3018102
+ },
+ "random_forest": {
+  "parts": [
+   "random_forest-b3bd29c3-0.bin"
+  ],
+  "bytes": 10965638
+ }
+}
